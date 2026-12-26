@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>74 seconds over Tallinn</title>
+<meta name="claude:search" content="An interactive 3D point cloud of Tallinn's Old Town made from a real aerial laser scan. The scan replays in the order it was measured, then scrolling flies past church spires, lifts the town apart into layers and blows it away. Also a LiDAR city, a point cloud map, a scroll-driven WebGL experiment.">
+<meta name="description" content="A real laser scan of Tallinn's Old Town, replayed in the order it was measured.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="74 seconds over Tallinn">
+<meta property="og:description" content="A real laser scan of Tallinn's Old Town, replayed in the order it was measured.">
+<meta property="og:url" content="https://tallinn-74-seconds.vercel.app/">
+<meta property="og:image" content="https://tallinn-74-seconds.vercel.app/share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="view" aria-label="A 3D point cloud of Tallinn's Old Town. Drag to turn it."></canvas>
+<div id="pins" aria-hidden="true"></div>
+<main>
+  <section id="scan">
+    <div class="say">
+      <h1>74 seconds over Tallinn</h1>
+      <p>On 14 April 2023 a survey plane crossed the Old Town three times, firing a laser at it. This is every pass in the order it happened, six times faster.</p>
+      <p class="count"><b id="secs">0.0</b> s <span id="pts">Loading the town</span></p>
+    </div>
+  </section>
+  <section id="olaf"><div class="say">
+    <h2>One spire, thousands of echoes</h2>
+    <p>Each dot is a pulse of light that hit something and came back. St Olaf's has been catching lightning with this spire for centuries. It catches lasers just as well.</p>
+  </div></section>
+  <section id="toompea"><div class="say">
+    <h2>The hill that looks down on everyone</h2>
+    <p>Toompea sits on a limestone cliff above the merchants' town. The onion domes, the cathedral and the tower with the flag all share it.</p>
+  </div></section>
+  <section id="apart"><div class="say">
+    <h2>Lift the lid</h2>
+    <p>The surveyors sorted every point by what it hit. So the town comes apart cleanly, and you can see the ground it has been standing on.</p>
+  </div></section>
+  <section id="touch"><div class="say">
+    <h2>Take a walk</h2>
+    <p>This is the town hall square. <span class="mouse">Drag to walk around it.</span><span class="touch">Swipe sideways to walk around it.</span></p>
+  </div></section>
+  <section id="gone"><div class="say">
+    <h2>It was only light</h2>
+    <button id="again" type="button">Scan it again</button>
+    <p class="credit">Laser data 14.04.2023, Republic of Estonia Land and Spatial Development Board, used under its <a href="https://geoportaal.maaruum.ee/opendata-licence">open data licence</a>. An experiment by <a href="https://studio.sudeeptobose.com">Really Tired Studios</a>.</p>
+  </div></section>
+</main>
+<p id="none" hidden>This one needs WebGL 2, and this browser has it switched off.</p>
+<script type="module" src="main.js"></script>
+</body>
+</html>
