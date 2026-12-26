@@ -7,9 +7,9 @@ export async function loadChunk(name, got) {
   const r = await fetch(`data/${name}.bin`); if (!r.ok) throw new Error(name);
   let raw;
   if (got && r.body) {
-    // a host that unpacks on the way counts unpacked bytes
-    const size = r.headers.get('content-encoding') ? CHUNK * 14 : +r.headers.get('content-length') || 2927000, parts = [], from = r.body.getReader(); let n = 0;
-    for (;;) { const { done, value } = await from.read(); if (done) break; parts.push(value); n += value.length; got(Math.min(1, n / size)); }
+    // content-length can't be trusted: hosts may pack the file once more or unpack it on the way. Its first byte tells which size is coming
+    const parts = [], from = r.body.getReader(); let n = 0, size = 0;
+    for (;;) { const { done, value } = await from.read(); if (done) break; size ||= value[0] === 0x1f ? 2927000 : CHUNK * 14; parts.push(value); n += value.length; got(Math.min(1, n / size)); }
     raw = new Uint8Array(n); n = 0; for (const p of parts) { raw.set(p, n); n += p.length; }
   } else raw = new Uint8Array(await r.arrayBuffer());
   // some hosts unpack gzip on the way, some don't
