@@ -27,6 +27,7 @@ const PINS = [
   [4, [59.2, 125.5, 71.7], 'Town Hall', 'since 1404'],
 ].map(([v, p, name, note, flat]) => { const el = document.createElement('div'); el.className = 'pin' + (flat ? ' flat' : ''); const i = document.createElement('i'), s = document.createElement('span'), b = document.createElement('b'); b.textContent = name; s.append(b, note); el.append(i, s); $('pins').append(el); return { v, p, el }; });
 
+const wait = window.loader || { step() {}, wake() {} }; // the plane that circles while the scan downloads (loader.js)
 const sections = [...document.querySelectorAll('section')], says = sections.map(s => s.firstElementChild);
 const S = { clock: still ? CLOCK : 0, ink: still ? 1 : 0, scroll: 0, spin: 0, spinV: 0, tip: 0, time: 0, share: 1, m: new Float32Array(16), stir: new Float32Array(64).fill(9), sky: [0, 0, 0], glow: [0, 0, 0] };
 
@@ -77,8 +78,9 @@ function stir(dt, r, z) {
 }
 
 const NIGHT = [.047, .078, .074], NGLOW = [.075, .125, .118], DAY = [.043, .072, .098], DGLOW = [.085, .135, .165]; let inkWas = -1;
+// Until there is a scan the camera stays on the opening view, where the plane is, however far down the words have been scrolled.
 export function step(dt) {
-  S.time += dt; const goal = chapter(); S.scroll = still ? goal : mix(S.scroll, goal, 1 - Math.exp(-dt * 5)); if (Math.abs(S.scroll - goal) < 1e-4) S.scroll = goal;
+  S.time += dt; S.read = chapter(); const goal = cloud.chunks.length ? S.read : 0; S.scroll = still ? goal : mix(S.scroll, goal, 1 - Math.exp(-dt * 5)); if (Math.abs(S.scroll - goal) < 1e-4) S.scroll = goal;
   if (cloud.chunks.length && S.clock < CLOCK + 9) S.clock += dt * (S.scroll > .25 ? 40 : 6);
   if (S.clock > CLOCK + 2) S.ink = Math.min(1, S.ink + dt / 3.2);
   if (drag === null) { S.spin += S.spinV * dt * 12; S.spinV *= Math.exp(-dt * 3); S.tip *= Math.exp(-dt * .4); }
@@ -92,20 +94,21 @@ export function step(dt) {
   if (day !== inkWas) { inkWas = day; const hex = c => `rgb(${c.map(v => Math.round(v * 255))})`, st = document.documentElement.style; st.setProperty('--bg', hex(S.sky)); st.setProperty('--ink', '#f3eee2'); }
   Object.assign(S, { focal: FOCAL, near: NEAR, back: BACK, pr });
   words();
+  wait.m = S.m; if (cloud.chunks.length) wait.clock = S.clock; wait.step(dt);
 }
 function words() {
   const s = Math.min(CLOCK, S.clock), c = Math.floor(s); $('secs').textContent = s.toFixed(1);
   if (cloud.chunks.length) $('pts').textContent = (mix(COUNT[c], COUNT[Math.min(c + 1, COUNT.length - 1)], s - c) / 1000).toFixed(1) + ' million points';
-  says.forEach((e, i) => e.classList.toggle('off', Math.abs(S.scroll - i) > .42));
+  says.forEach((e, i) => e.classList.toggle('off', Math.abs((cloud.chunks.length ? S.scroll : S.read) - i) > .42));
   for (const p of PINS) { const o = clamp(1 - Math.abs(S.scroll - p.v) * 5) * (S.ink > .3 ? 1 : 0); p.el.style.opacity = o; if (o) { const [x, y] = project(p.p); const flat = p.el.classList.contains('flat'), wide = (p.w ||= p.el.offsetWidth) + 12;
       // on a narrow screen the label moves inwards, or to the other side of its line
       const X = flat ? Math.min(x * W, W - wide) : x * W; p.el.classList.toggle('left', !flat && X > W - wide); p.el.style.transform = `translate(${X.toFixed(1)}px,${(y * H).toFixed(1)}px)`; } }
 }
 
-if (!cloud) { $('none').hidden = false; canvas.remove(); }
+if (!cloud) { $('none').hidden = false; canvas.remove(); $('wait').hidden = true; }
 else {
   new ResizeObserver(resize).observe(canvas); resize();
-  $('again').addEventListener('click', () => { scrollTo({ top: 0, behavior: 'instant' }); S.scroll = 0; S.spin = 0; if (!still) { S.clock = 0; S.ink = 0; } });
+  $('again').addEventListener('click', () => { scrollTo({ top: 0, behavior: 'instant' }); S.scroll = 0; S.spin = 0; if (!still) { S.clock = 0; S.ink = 0; wait.wake(); } });
   let then = 0, slow = 0, fast = 0;
   const frame = now => { const dt = Math.min(.05, (now - then) / 1000 || .016), real = now - then; then = now; step(dt); cloud.draw(S);
     // draw fewer points on a machine that can't keep up
@@ -113,5 +116,5 @@ else {
     requestAnimationFrame(frame); };
   if (test) window.lab = { S, step, cloud, draw: () => cloud.draw(S), chapter }; else requestAnimationFrame(frame);
   const all = small ? 3 : 6;
-  (async () => { for (let j = 0; j < all; j++) cloud.add(await loadChunk('town-' + j)); document.documentElement.dataset.ready = '1'; })().catch(e => { console.error(e); if (!cloud.chunks.length) $('pts').textContent = 'The town did not load. Reload to try again.'; });
+  (async () => { for (let j = 0; j < all; j++) cloud.add(await loadChunk('town-' + j, j ? null : v => wait.got = v)); document.documentElement.dataset.ready = '1'; })().catch(e => { console.error(e); if (!cloud.chunks.length) wait.failed = true, $('pts').textContent = 'The town did not load. Reload to try again.'; });
 }

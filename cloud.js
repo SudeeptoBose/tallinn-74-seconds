@@ -2,9 +2,16 @@
 export const CLOCK = 74.54, ORIGIN = [-760, -760, -10], STEP = 1 / 40, CHUNK = 400000;
 
 // Each file is 400,000 points in random order of importance, so any number of files is a complete, coarser town.
-export async function loadChunk(name) {
+// `got` is told how much of the file has arrived, from 0 to 1.
+export async function loadChunk(name, got) {
   const r = await fetch(`data/${name}.bin`); if (!r.ok) throw new Error(name);
-  let raw = new Uint8Array(await r.arrayBuffer());
+  let raw;
+  if (got && r.body) {
+    // a host that unpacks on the way counts unpacked bytes
+    const size = r.headers.get('content-encoding') ? CHUNK * 14 : +r.headers.get('content-length') || 2927000, parts = [], from = r.body.getReader(); let n = 0;
+    for (;;) { const { done, value } = await from.read(); if (done) break; parts.push(value); n += value.length; got(Math.min(1, n / size)); }
+    raw = new Uint8Array(n); n = 0; for (const p of parts) { raw.set(p, n); n += p.length; }
+  } else raw = new Uint8Array(await r.arrayBuffer());
   // some hosts unpack gzip on the way, some don't
   if (raw[0] === 0x1f && raw[1] === 0x8b) raw = new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
   const n = raw.length / 14, col = i => raw.subarray(i * n, (i + 1) * n);
